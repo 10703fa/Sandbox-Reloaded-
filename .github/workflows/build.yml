@@ -1,0 +1,35 @@
+name: Build APK
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Unzip the game
+        run: unzip -oq sandbox_reloaded_skins.zip && rm -f sandbox_reloaded/android/local.properties
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Build
+        working-directory: sandbox_reloaded
+        run: |
+          flutter pub get
+          flutter build apk --release
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: sandbox-reloaded-apk
+          path: sandbox_reloaded/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
