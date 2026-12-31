@@ -1,0 +1,41 @@
+name: Build APK
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Unzip the game
+        run: |
+          ZIP=$(for f in sandbox_reloaded*.zip; do echo "$(git log -1 --format=%ct -- "$f") $f"; done | sort -n | tail -1 | cut -d' ' -f2-)
+          echo "Building from: $ZIP"
+          unzip -oq "$ZIP"
+          rm -f sandbox_reloaded/android/local.properties
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Build
+        working-directory: sandbox_reloaded
+        run: |
+          flutter pub get
+          flutter build apk --release
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: sandbox-reloaded-apk
+          path: sandbox_reloaded/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
